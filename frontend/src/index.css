@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #E50914;
+  --color-background: #0F1014;
+  --color-card: #1C1D24;
+  --color-secondary: #9CA3AF;
+}
+
+body {
+  margin: 0;
+  background-color: #0F1014;
+  color: #FFFFFF;
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+}
+
+button {
+  cursor: pointer;
+}
+
+* {
+  box-sizing: border-box;
+}
