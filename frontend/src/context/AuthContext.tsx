@@ -1,18 +1,8 @@
-import { createContext, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { User, LoginRequest } from "../types/auth";
 import { authService } from "../services/authService";
-
-interface AuthContextType {
-  user: User | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  login: (data: LoginRequest) => Promise<void>;
-  logout: () => void;
-}
-
-export const AuthContext =
-  createContext<AuthContextType | undefined>(undefined);
+import { AuthContext } from "./AuthContextValue";
 
 export function AuthProvider({
   children,
@@ -42,13 +32,21 @@ export function AuthProvider({
     setUser(response.user);
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
 
     setToken(null);
     setUser(null);
-  };
+  }, []);
+
+  useEffect(() => {
+    const handleExpiredSession = () => {
+      logout();
+    };
+    window.addEventListener("cinebook:auth-expired", handleExpiredSession);
+    return () => window.removeEventListener("cinebook:auth-expired", handleExpiredSession);
+  }, [logout]);
 
   return (
     <AuthContext.Provider

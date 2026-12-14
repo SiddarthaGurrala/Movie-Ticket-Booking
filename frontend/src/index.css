@@ -5,6 +5,9 @@
   --color-background: #0F1014;
   --color-card: #1C1D24;
   --color-secondary: #9CA3AF;
+  --color-seat-available: #22C55E;
+  --color-seat-selected: #2563EB;
+  --color-seat-booked: #6B7280;
 }
 
 body {
@@ -21,4 +24,29 @@ button {
 
 * {
   box-sizing: border-box;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #111;
+  }
+
+  nav,
+  footer {
+    display: none !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
 }

@@ -1,75 +1,50 @@
-# React + TypeScript + Vite
+# CineBook frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Responsive movie ticket booking UI built with React, TypeScript, Vite, Tailwind CSS, React Router, Axios, React Hook Form, Zod, and React Hot Toast.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+Copy-Item .env.example .env.local
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+`.env.local` is ignored by Git. The example enables browser-local demo mode and contains no credentials. Demo bookings, admin catalogue changes, and seat reservations are stored in local storage and do not contact a payment provider or reserve real cinema seats.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+To connect the Java backend, set `VITE_DEMO_MODE=false` and point `VITE_API_BASE_URL` to its API base URL. API failures are surfaced in the UI; the frontend does not fall back to demo data. Authentication expects `/auth/login` to return `{ "token": "...", "user": { "id": 1, "name": "...", "email": "...", "role": "USER" } }`. The existing register request uses `/auth/register`.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Provisional API contract
 
+The repository does not include backend source or API contract tests. These routes and direct JSON response shapes are provisional and must be aligned with the backend DTOs before live integration:
+
+| Method | Path | Expected response |
+| --- | --- | --- |
+| GET | `/movies` | `Movie[]` |
+| GET | `/movies/{id}` | `Movie` |
+| POST | `/movies` | created `Movie` |
+| PUT | `/movies/{id}` | updated `Movie` |
+| DELETE | `/movies/{id}` | successful empty response |
+| GET | `/theatres` | `Theatre[]` |
+| GET | `/theatres/{id}` | `Theatre` |
+| POST | `/theatres` | created `Theatre` |
+| PUT | `/theatres/{id}` | updated `Theatre` |
+| DELETE | `/theatres/{id}` | successful empty response |
+| GET | `/shows?movieId={id}&date=YYYY-MM-DD` | `Show[]` |
+| GET | `/shows` | `Show[]` |
+| GET | `/shows/{id}` | `Show`, optionally including `bookedSeats` |
+| POST | `/shows` | created `Show` |
+| PUT | `/shows/{id}` | updated `Show` |
+| DELETE | `/shows/{id}` | successful empty response |
+| POST | `/bookings` | confirmed `Booking` with server-issued `id`/`bookingId`, status, seats, and total |
+| GET | `/bookings/my` | authenticated user's `Booking[]` |
+| GET | `/bookings` | admin `Booking[]` |
+
+Movie records use `id`, `title`, `description`, `genre`, `duration`, `language`, `rating`, and `posterUrl`; theatre records use `id`, `name`, and `location`; shows use `id`, `movieId`, `theatreId`, `date`, `time`, and `price`. The frontend sends booking requests as `{ "showId": "...", "seats": ["A1"] }`. Cancellation is available only in demo mode until the backend exposes and authorizes a cancellation contract. JWTs are sent in the `Authorization: Bearer ...` header; HTTP 401 responses clear the local session.
+
+## Checks
+
+```powershell
+npm run build
+npm run lint
 ```

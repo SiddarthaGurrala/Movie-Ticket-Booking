@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Ticket, Eye, EyeOff } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
@@ -17,6 +17,7 @@ export default function LoginPage() {
 
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const {
     register,
@@ -30,7 +31,14 @@ export default function LoginPage() {
     try {
       await login(data);
       toast.success("Login successful!");
-      navigate("/");
+      const state = location.state as { from?: string } | null;
+      const destination = state?.from;
+      navigate(
+        destination?.startsWith("/") && !destination.startsWith("//")
+          ? destination
+          : "/",
+        { replace: true },
+      );
     } catch {
       toast.error("Login failed. Check credentials or server.");
     }

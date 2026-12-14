@@ -8,3 +8,5 @@ export interface Movie {
   rating: number;
   posterUrl: string;
 }
+
+export type MovieInput = Omit<Movie, "id">;

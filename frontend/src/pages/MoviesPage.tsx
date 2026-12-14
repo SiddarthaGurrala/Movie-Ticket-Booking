@@ -1,15 +1,37 @@
-import { useState } from "react";
-import { Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { LoaderCircle, Search } from "lucide-react";
 import MovieList from "../components/movie/MovieList";
-import { mockMovies } from "../data/mockMovies";
+import { movieService } from "../services/movieService";
+import type { Movie } from "../types/movie";
+import { getErrorMessage } from "../utils/getErrorMessage";
 
 export default function MoviesPage() {
   const [search, setSearch] = useState("");
   const [genre, setGenre] = useState("All");
+  const [movies, setMovies] = useState<Movie[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const genres = ["All", "Action", "Sci-Fi", "Drama"];
 
-  const filteredMovies = mockMovies.filter((movie) => {
+  useEffect(() => {
+    let active = true;
+    movieService.list()
+      .then((items) => {
+        if (active) setMovies(items);
+      })
+      .catch((loadError: unknown) => {
+        if (active) setError(getErrorMessage(loadError, "Movies could not be loaded."));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filteredMovies = useMemo(() => movies.filter((movie) => {
     const matchesSearch = movie.title
       .toLowerCase()
       .includes(search.toLowerCase());
@@ -18,7 +40,7 @@ export default function MoviesPage() {
       genre === "All" || movie.genre.includes(genre);
 
     return matchesSearch && matchesGenre;
-  });
+  }), [genre, movies, search]);
 
   return (
     <main className="max-w-7xl mx-auto px-6 py-12 w-full">
@@ -69,11 +91,19 @@ export default function MoviesPage() {
 
       </div>
 
-      <p className="text-secondary mb-6">
-        {filteredMovies.length} movies found
-      </p>
-
-      <MovieList movies={filteredMovies} />
+      {loading ? (
+        <div className="flex items-center justify-center gap-3 py-16 text-secondary"><LoaderCircle className="animate-spin" /> Loading movies...</div>
+      ) : error ? (
+        <div role="alert" className="rounded-xl border border-red-900 bg-card p-6 text-center">
+          <p>{error}</p>
+          <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-lg bg-primary px-4 py-2 font-semibold">Try again</button>
+        </div>
+      ) : (
+        <>
+          <p className="mb-6 text-secondary">{filteredMovies.length} movies found</p>
+          <MovieList movies={filteredMovies} />
+        </>
+      )}
 
     </main>
   );

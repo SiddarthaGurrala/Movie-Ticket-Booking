@@ -1,9 +1,33 @@
-import { ArrowRight, Play, Film } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, Play, Film, LoaderCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import MovieList from "../components/movie/MovieList";
-import { mockMovies } from "../data/mockMovies";
+import { movieService } from "../services/movieService";
+import type { Movie } from "../types/movie";
+import { getErrorMessage } from "../utils/getErrorMessage";
 
 export default function HomePage() {
+  const [movies, setMovies] = useState<Movie[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    movieService.list()
+      .then((items) => {
+        if (active) setMovies(items);
+      })
+      .catch((loadError: unknown) => {
+        if (active) setError(getErrorMessage(loadError, "Movies could not be loaded."));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <main>
 
@@ -92,7 +116,13 @@ export default function HomePage() {
 
         </div>
 
-        <MovieList movies={mockMovies} />
+        {loading ? (
+          <div className="flex items-center justify-center gap-3 py-16 text-secondary"><LoaderCircle className="animate-spin" /> Loading movies...</div>
+        ) : error ? (
+          <p role="alert" className="rounded-xl border border-red-900 bg-card p-6 text-center text-secondary">{error}</p>
+        ) : (
+          <MovieList movies={movies} />
+        )}
 
       </section>
 
