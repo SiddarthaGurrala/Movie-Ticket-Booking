@@ -9,7 +9,7 @@ export default function MovieList({ movies }: MovieListProps) {
   if (movies.length === 0) {
     return (
       <p className="text-center text-secondary py-16">
-        No movies found.
+        No movies are currently available.
       </p>
     );
   }

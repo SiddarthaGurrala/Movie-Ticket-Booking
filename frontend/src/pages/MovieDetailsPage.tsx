@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Clock, Globe, LoaderCircle, Star, Ticket } from "lucide-react";
+import { ArrowLeft, Clock, Globe, LoaderCircle, Ticket } from "lucide-react";
 import { movieService } from "../services/movieService";
 import type { Movie } from "../types/movie";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { getPosterImageUrl } from "../utils/getPosterImageUrl";
 
 export default function MovieDetailsPage() {
   const { id } = useParams();
@@ -81,7 +82,7 @@ export default function MovieDetailsPage() {
       <div className="grid md:grid-cols-[300px_1fr] gap-10">
 
         <img
-          src={movie.posterUrl}
+          src={getPosterImageUrl(movie.posterUrl) ?? ""}
           alt={movie.title}
           className="w-full rounded-2xl shadow-xl"
         />
@@ -99,13 +100,8 @@ export default function MovieDetailsPage() {
           <div className="flex flex-wrap gap-6 mt-6">
 
             <span className="flex items-center gap-2">
-              <Star className="text-yellow-400 fill-yellow-400" />
-              {movie.rating}/10
-            </span>
-
-            <span className="flex items-center gap-2">
               <Clock size={20} />
-              {movie.duration} mins
+              {movie.durationMinutes} mins
             </span>
 
             <span className="flex items-center gap-2">

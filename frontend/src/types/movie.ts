@@ -1,12 +1,13 @@
 export interface Movie {
   id: number;
   title: string;
-  description: string;
+  description: string | null;
   genre: string;
-  duration: number;
+  durationMinutes: number;
   language: string;
-  rating: number;
-  posterUrl: string;
+  releaseDate: string | null;
+  posterUrl: string | null;
+  active: boolean;
 }
 
-export type MovieInput = Omit<Movie, "id">;
+export type MovieInput = Omit<Movie, "id" | "active">;

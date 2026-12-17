@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import BookingSummary from "../components/booking/BookingSummary";
 import SeatLayout from "../components/booking/SeatLayout";
-import { isDemoMode } from "../config/appConfig";
-import { getInitialDemoBookedSeats } from "../data/demoShows";
 import { bookingService } from "../services/bookingService";
 import { movieService } from "../services/movieService";
+import { seatService } from "../services/seatService";
 import { showService } from "../services/showService";
 import { theatreService } from "../services/theatreService";
+import type { ShowSeat } from "../types/booking";
 import type { Movie } from "../types/movie";
 import type { Show } from "../types/show";
 import type { Theatre } from "../types/theatre";
@@ -18,7 +18,6 @@ import { getErrorMessage } from "../utils/getErrorMessage";
 interface SeatRouteState {
   movie?: Movie;
   theatre?: Theatre;
-  show?: Show;
 }
 
 interface ResolvedShow {
@@ -28,12 +27,15 @@ interface ResolvedShow {
 }
 
 export default function SeatSelectionPage() {
-  const { showId } = useParams();
+  const { showId: rawShowId } = useParams();
+  const showId = Number(rawShowId);
+  const validShowId = Number.isInteger(showId) && showId > 0;
   const location = useLocation();
   const navigate = useNavigate();
   const routeState = location.state as SeatRouteState | null;
   const [details, setDetails] = useState<ResolvedShow | null>(null);
-  const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  const [seats, setSeats] = useState<ShowSeat[]>([]);
+  const [selectedSeats, setSelectedSeats] = useState<ShowSeat[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -41,7 +43,7 @@ export default function SeatSelectionPage() {
   useEffect(() => {
     let active = true;
     async function loadShow() {
-      if (!showId) {
+      if (!validShowId) {
         setError("This show link is invalid.");
         setLoading(false);
         return;
@@ -50,16 +52,19 @@ export default function SeatSelectionPage() {
       setError("");
       try {
         const show = await showService.getById(showId);
-        const [movie, theatre] = await Promise.all([
+        const [movie, theatre, availableSeats] = await Promise.all([
           routeState?.movie?.id === show.movieId
             ? routeState.movie
             : movieService.getById(show.movieId),
           routeState?.theatre?.id === show.theatreId
             ? routeState.theatre
             : theatreService.getById(show.theatreId),
+          seatService.listForShow(show.id),
         ]);
         if (active) {
           setDetails({ movie, theatre, show });
+          setSeats(availableSeats);
+          setSelectedSeats([]);
         }
       } catch (loadError) {
         if (active) {
@@ -75,27 +80,17 @@ export default function SeatSelectionPage() {
     return () => {
       active = false;
     };
-  }, [routeState?.movie, routeState?.theatre, showId]);
+  }, [routeState?.movie, routeState?.theatre, showId, validShowId]);
 
-  const bookedSeats = useMemo(() => {
-    if (!details) {
-      return [];
-    }
-    if (details.show.bookedSeats?.length) {
-      return details.show.bookedSeats;
-    }
-    return isDemoMode && showId ? getInitialDemoBookedSeats(showId) : [];
-  }, [details, showId]);
-
-  const handleToggleSeat = (seat: string) => {
-    if (bookedSeats.includes(seat)) {
+  const handleToggleSeat = (seat: ShowSeat) => {
+    if (seat.status !== "AVAILABLE") {
       return;
     }
     setSelectedSeats((current) =>
-      current.includes(seat)
-        ? current.filter((selected) => selected !== seat)
+      current.some((selected) => selected.id === seat.id)
+        ? current.filter((selected) => selected.id !== seat.id)
         : [...current, seat].sort((first, second) =>
-          first.localeCompare(second, undefined, { numeric: true }),
+          first.seatNumber.localeCompare(second.seatNumber, undefined, { numeric: true }),
         ),
     );
   };
@@ -110,7 +105,10 @@ export default function SeatSelectionPage() {
     setSubmitting(true);
     try {
       const booking = await bookingService.create(
-        { showId: details.show.id, seats: selectedSeats },
+        {
+          showId: details.show.id,
+          seatIds: selectedSeats.map((seat) => seat.id),
+        },
         details,
       );
       navigate("/booking-confirmation", { state: { booking }, replace: true });
@@ -146,18 +144,13 @@ export default function SeatSelectionPage() {
       <Link to={`/movies/${details.movie.id}/shows`} className="mb-6 inline-flex items-center gap-2 text-secondary hover:text-white">
         <ArrowLeft size={18} /> Change show
       </Link>
-      {isDemoMode && (
-        <p className="mb-5 rounded-lg border border-amber-700/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
-          Demo mode: seat availability and booking are simulated and do not reserve real seats.
-        </p>
-      )}
       <h1 className="mb-2 text-3xl font-bold">Choose your seats</h1>
-      <p className="mb-7 text-secondary">Select seats on the interactive cinema map.</p>
+      <p className="mb-7 text-secondary">Select available seats on the interactive cinema map.</p>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <SeatLayout
-          selectedSeats={selectedSeats}
-          bookedSeats={bookedSeats}
+          seats={seats}
+          selectedSeatIds={selectedSeats.map((seat) => seat.id)}
           onToggleSeat={handleToggleSeat}
         />
         <BookingSummary

@@ -6,7 +6,8 @@ export const registerSchema = z.object({
   email: z.string().email("Enter a valid email address"),
 
   password: z.string()
-    .min(6, "Minimum 6 characters required"),
+    .min(8, "Minimum 8 characters required")
+    .max(72, "Password cannot exceed 72 characters"),
 
   confirmPassword: z.string(),
 }).refine(

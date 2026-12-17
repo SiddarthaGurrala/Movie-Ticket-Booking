@@ -1,19 +1,25 @@
 import { Armchair } from "lucide-react";
+import type { ShowSeat } from "../../types/booking";
 
 interface SeatLayoutProps {
-  selectedSeats: string[];
-  bookedSeats: string[];
-  onToggleSeat: (seat: string) => void;
+  seats: ShowSeat[];
+  selectedSeatIds: number[];
+  onToggleSeat: (seat: ShowSeat) => void;
 }
 
-const rows = "ABCDEFGH".split("");
-const seatsPerRow = 12;
-
 export default function SeatLayout({
-  selectedSeats,
-  bookedSeats,
+  seats,
+  selectedSeatIds,
   onToggleSeat,
 }: SeatLayoutProps) {
+  const rows = new Map<string, ShowSeat[]>();
+  for (const seat of [...seats].sort((first, second) =>
+    first.seatNumber.localeCompare(second.seatNumber, undefined, { numeric: true }),
+  )) {
+    const row = /^([A-Za-z]+)/.exec(seat.seatNumber)?.[1]?.toUpperCase() ?? "Seats";
+    rows.set(row, [...(rows.get(row) ?? []), seat]);
+  }
+
   return (
     <section
       className="rounded-2xl border border-gray-800 bg-card p-4 sm:p-7"
@@ -26,26 +32,26 @@ export default function SeatLayout({
         </p>
       </div>
 
-      <div className="space-y-3 overflow-x-auto pb-2">
-        {rows.map((row) => (
-          <div className="mx-auto flex min-w-[410px] items-center justify-center gap-1.5 sm:gap-2" key={row}>
-            <span className="w-5 text-center text-xs font-bold text-secondary">{row}</span>
-            {Array.from({ length: seatsPerRow }, (_, index) => {
-              const seat = `${row}${index + 1}`;
-              const booked = bookedSeats.includes(seat);
-              const selected = selectedSeats.includes(seat);
+      {seats.length === 0 ? (
+        <p className="py-12 text-center text-secondary">Seat availability is not configured for this show.</p>
+      ) : (
+        <div className="space-y-3 overflow-x-auto pb-2">
+          {[...rows.entries()].map(([row, rowSeats]) => (
+            <div className="mx-auto flex min-w-fit items-center justify-center gap-1.5 sm:gap-2" key={row}>
+              <span className="w-5 text-center text-xs font-bold text-secondary">{row}</span>
+              {rowSeats.map((seat) => {
+              const booked = seat.status !== "AVAILABLE";
+              const selected = selectedSeatIds.includes(seat.id);
               return (
                 <button
                   type="button"
-                  key={seat}
+                  key={seat.id}
                   disabled={booked}
                   onClick={() => onToggleSeat(seat)}
-                  aria-label={`${seat}${booked ? ", booked" : selected ? ", selected" : ", available"}`}
+                  aria-label={`${seat.seatNumber}${booked ? ", booked" : selected ? ", selected" : ", available"}`}
                   aria-pressed={selected}
-                  title={booked ? `${seat} is booked` : `Seat ${seat}`}
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-t-lg rounded-b-sm border text-[10px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed ${
-                    index === 6 ? "ml-4 sm:ml-8" : ""
-                  } ${
+                  title={booked ? `${seat.seatNumber} is booked` : `Seat ${seat.seatNumber}`}
+                  className={`flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-t-lg rounded-b-sm border px-1 text-[10px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed ${
                     booked
                       ? "border-[#6B7280] bg-[#6B7280] text-gray-200"
                       : selected
@@ -54,13 +60,15 @@ export default function SeatLayout({
                   }`}
                 >
                   <Armchair size={14} aria-hidden="true" />
+                  <span>{seat.seatNumber}</span>
                 </button>
               );
             })}
-            <span className="w-5 text-center text-xs font-bold text-secondary">{row}</span>
+              <span className="w-5 text-center text-xs font-bold text-secondary">{row}</span>
           </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       <div className="mt-7 flex flex-wrap justify-center gap-x-6 gap-y-3 border-t border-gray-700 pt-5 text-sm text-secondary">
         <span className="inline-flex items-center gap-2"><i className="h-3 w-3 rounded-sm bg-[#22C55E]" />Available</span>

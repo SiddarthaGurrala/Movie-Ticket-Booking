@@ -8,6 +8,7 @@ import type { Movie } from "../types/movie";
 import type { Show } from "../types/show";
 import type { Theatre } from "../types/theatre";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { formatTime } from "../utils/dateTime";
 
 export default function ShowSelectionPage() {
   const { id } = useParams();
@@ -94,7 +95,7 @@ export default function ShowSelectionPage() {
       {!loading && !error && movie && (
         <>
           <h1 className="text-4xl font-bold">{movie.title}</h1>
-          <p className="mt-3 text-secondary">{movie.genre} · {movie.language} · {movie.duration} mins</p>
+          <p className="mt-3 text-secondary">{movie.genre} · {movie.language} · {movie.durationMinutes} mins</p>
           <div className="mb-5 mt-10 flex items-center gap-2">
             <CalendarDays className="text-primary" />
             <h2 className="text-xl font-bold">Select date</h2>
@@ -131,7 +132,7 @@ export default function ShowSelectionPage() {
                 return (
                   <section key={theatre.id} className="rounded-xl border border-gray-800 bg-card p-5 sm:p-6">
                     <h3 className="text-xl font-bold">{theatre.name}</h3>
-                    <p className="mt-2 flex items-center gap-2 text-sm text-secondary"><MapPin size={16} />{theatre.location}</p>
+                    <p className="mt-2 flex items-center gap-2 text-sm text-secondary"><MapPin size={16} />{theatre.city} · {theatre.address}</p>
                     {theatreShows.length > 0 ? (
                       <div className="mt-6 flex flex-wrap gap-3">
                         {theatreShows.map((show) => (
@@ -141,8 +142,8 @@ export default function ShowSelectionPage() {
                             state={{ movie, theatre, show }}
                             className="min-w-36 rounded-lg border border-green-700 px-5 py-3 text-center text-green-300 transition hover:bg-green-700 hover:text-white"
                           >
-                            <span className="flex items-center justify-center gap-2"><Clock3 size={15} />{show.time}</span>
-                            <span className="mt-1 block text-xs">₹{show.price} per ticket</span>
+                            <span className="flex items-center justify-center gap-2"><Clock3 size={15} />{formatTime(show.startTime)}</span>
+                            <span className="mt-1 block text-xs">₹{show.ticketPrice} per ticket</span>
                           </Link>
                         ))}
                       </div>

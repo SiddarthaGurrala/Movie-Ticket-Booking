@@ -1,11 +1,20 @@
 export interface Show {
-  id: number | string;
+  id: number;
   movieId: number;
+  movieTitle: string;
+  screenId: number;
+  screenName: string;
   theatreId: number;
-  date: string;
-  time: string;
-  price: number;
-  bookedSeats?: string[];
+  theatreName: string;
+  startTime: string;
+  endTime: string;
+  ticketPrice: number;
 }
 
-export type ShowInput = Omit<Show, "id" | "bookedSeats">;
+export interface ShowInput {
+  movieId: number;
+  screenId: number;
+  startTime: string;
+  endTime: string;
+  ticketPrice: number;
+}

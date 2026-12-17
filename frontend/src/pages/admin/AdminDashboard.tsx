@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, Clapperboard, LoaderCircle, MapPin, Ticket } from "lucide-react";
+import { CalendarDays, Clapperboard, LoaderCircle, MapPin, Monitor, Ticket } from "lucide-react";
 import { Link } from "react-router-dom";
 import AdminNavigation from "../../components/admin/AdminNavigation";
 import { bookingService } from "../../services/bookingService";
 import { movieService } from "../../services/movieService";
 import { showService } from "../../services/showService";
+import { screenService } from "../../services/screenService";
 import { theatreService } from "../../services/theatreService";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 
 interface DashboardCounts {
   movies: number;
   theatres: number;
+  screens: number;
   shows: number;
   bookings: number;
 }
@@ -18,8 +20,9 @@ interface DashboardCounts {
 const cards = [
   { key: "movies", label: "Movies", icon: Clapperboard, href: "/admin/movies", color: "text-red-400" },
   { key: "theatres", label: "Theatres", icon: MapPin, href: "/admin/theatres", color: "text-blue-400" },
+  { key: "screens", label: "Screens", icon: Monitor, href: "/admin/screens", color: "text-purple-400" },
   { key: "shows", label: "Shows", icon: CalendarDays, href: "/admin/shows", color: "text-green-400" },
-  { key: "bookings", label: "Bookings", icon: Ticket, href: "/my-bookings", color: "text-amber-400" },
+  { key: "bookings", label: "Bookings", icon: Ticket, href: "/admin/bookings", color: "text-amber-400" },
 ] as const;
 
 export default function AdminDashboard() {
@@ -31,15 +34,17 @@ export default function AdminDashboard() {
     setLoading(true);
     setError("");
     try {
-      const [movies, theatres, shows, bookings] = await Promise.all([
+      const [movies, theatres, screens, shows, bookings] = await Promise.all([
         movieService.list(),
         theatreService.list(),
+        screenService.list(),
         showService.list(),
         bookingService.listAll(),
       ]);
       setCounts({
         movies: movies.length,
         theatres: theatres.length,
+        screens: screens.length,
         shows: shows.length,
         bookings: bookings.length,
       });
@@ -55,14 +60,16 @@ export default function AdminDashboard() {
     Promise.all([
       movieService.list(),
       theatreService.list(),
+      screenService.list(),
       showService.list(),
       bookingService.listAll(),
     ])
-      .then(([movies, theatres, shows, bookings]) => {
+      .then(([movies, theatres, screens, shows, bookings]) => {
         if (active) {
           setCounts({
             movies: movies.length,
             theatres: theatres.length,
+            screens: screens.length,
             shows: shows.length,
             bookings: bookings.length,
           });
@@ -108,7 +115,7 @@ export default function AdminDashboard() {
         </div>
       )}
       <p className="mt-6 text-xs text-secondary">
-        Counts come from the configured backend API or from browser-local demo data when demo mode is enabled.
+        Counts are loaded directly from the configured backend API.
       </p>
     </main>
   );

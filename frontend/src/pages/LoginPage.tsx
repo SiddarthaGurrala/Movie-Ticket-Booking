@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import { loginSchema } from "../schemas/loginSchema";
 import type { LoginFormData } from "../schemas/loginSchema";
 import { useAuth } from "../hooks/useAuth";
+import { getErrorMessage } from "../utils/getErrorMessage";
 
 import Input from "../components/common/Input";
 import Button from "../components/common/Button";
@@ -29,18 +30,18 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginFormData) => {
     try {
-      await login(data);
+      const user = await login(data);
       toast.success("Login successful!");
       const state = location.state as { from?: string } | null;
       const destination = state?.from;
       navigate(
         destination?.startsWith("/") && !destination.startsWith("//")
           ? destination
-          : "/",
+          : user.role === "ADMIN" ? "/admin/dashboard" : "/",
         { replace: true },
       );
-    } catch {
-      toast.error("Login failed. Check credentials or server.");
+    } catch (loginError) {
+      toast.error(getErrorMessage(loginError, "Login failed. Check your credentials."));
     }
   };
 

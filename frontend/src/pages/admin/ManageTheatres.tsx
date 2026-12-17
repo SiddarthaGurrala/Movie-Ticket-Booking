@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Edit2, LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { Edit2, LoaderCircle, Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
@@ -11,7 +11,7 @@ import { theatreService } from "../../services/theatreService";
 import type { Theatre } from "../../types/theatre";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 
-const emptyTheatre: TheatreFormData = { name: "", location: "" };
+const emptyTheatre: TheatreFormData = { name: "", city: "", address: "" };
 const fieldClass = "w-full rounded-lg border border-gray-700 bg-background px-3 py-2.5 text-white outline-none focus:border-primary";
 
 export default function ManageTheatres() {
@@ -81,19 +81,6 @@ export default function ManageTheatres() {
     }
   };
 
-  const deleteTheatre = async (theatre: Theatre) => {
-    if (!window.confirm(`Delete "${theatre.name}"? This cannot be undone.`)) {
-      return;
-    }
-    try {
-      await theatreService.remove(theatre.id);
-      toast.success("Theatre deleted.");
-      await loadTheatres();
-    } catch (deleteError) {
-      toast.error(getErrorMessage(deleteError, "Theatre could not be deleted."));
-    }
-  };
-
   return (
     <main className="mx-auto max-w-7xl px-5 py-10 sm:px-6 sm:py-12">
       <h1 className="text-4xl font-bold">Manage Theatres</h1>
@@ -109,16 +96,16 @@ export default function ManageTheatres() {
         <div className="rounded-xl border border-red-900 bg-card p-6 text-center"><p>{error}</p><button type="button" onClick={() => void loadTheatres()} className="mt-3 rounded-lg bg-primary px-4 py-2">Try again</button></div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-gray-800 bg-card">
-          <table className="w-full min-w-[560px] text-left text-sm">
-            <thead className="border-b border-gray-700 text-secondary"><tr><th className="px-4 py-3">Theatre</th><th className="px-4 py-3">Location</th><th className="px-4 py-3">Actions</th></tr></thead>
+          <table className="w-full min-w-[600px] text-left text-sm">
+            <thead className="border-b border-gray-700 text-secondary"><tr><th className="px-4 py-3">Theatre</th><th className="px-4 py-3">City</th><th className="px-4 py-3">Address</th><th className="px-4 py-3">Actions</th></tr></thead>
             <tbody className="divide-y divide-gray-800">
               {theatres.map((theatre) => (
                 <tr key={theatre.id}>
-                  <td className="px-4 py-4 font-semibold">{theatre.name}</td><td className="px-4 py-4 text-secondary">{theatre.location}</td>
-                  <td className="px-4 py-4"><div className="flex gap-2"><button type="button" onClick={() => openForm(theatre)} aria-label={`Edit ${theatre.name}`} className="rounded-lg border border-gray-700 p-2 hover:text-blue-300"><Edit2 size={16} /></button><button type="button" onClick={() => void deleteTheatre(theatre)} aria-label={`Delete ${theatre.name}`} className="rounded-lg border border-gray-700 p-2 hover:text-red-300"><Trash2 size={16} /></button></div></td>
+                  <td className="px-4 py-4 font-semibold">{theatre.name}</td><td className="px-4 py-4 text-secondary">{theatre.city}</td><td className="px-4 py-4 text-secondary">{theatre.address}</td>
+                  <td className="px-4 py-4"><button type="button" onClick={() => openForm(theatre)} aria-label={`Edit ${theatre.name}`} className="rounded-lg border border-gray-700 p-2 hover:text-blue-300"><Edit2 size={16} /></button></td>
                 </tr>
               ))}
-              {theatres.length === 0 && <tr><td colSpan={3} className="px-4 py-12 text-center text-secondary">No theatres found.</td></tr>}
+              {theatres.length === 0 && <tr><td colSpan={4} className="px-4 py-12 text-center text-secondary">No theatres found.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -131,9 +118,13 @@ export default function ManageTheatres() {
               <input {...register("name")} className={fieldClass} />
               {errors.name?.message && <span className="block text-xs text-red-400">{errors.name.message}</span>}
             </label>
-            <label className="block space-y-1.5 text-sm font-medium">Location
-              <input {...register("location")} className={fieldClass} />
-              {errors.location?.message && <span className="block text-xs text-red-400">{errors.location.message}</span>}
+            <label className="block space-y-1.5 text-sm font-medium">City
+              <input {...register("city")} className={fieldClass} />
+              {errors.city?.message && <span className="block text-xs text-red-400">{errors.city.message}</span>}
+            </label>
+            <label className="block space-y-1.5 text-sm font-medium">Address
+              <input {...register("address")} className={fieldClass} />
+              {errors.address?.message && <span className="block text-xs text-red-400">{errors.address.message}</span>}
             </label>
             <div className="flex justify-end gap-3 pt-2">
               <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg border border-gray-700 px-4 py-2.5">Cancel</button>

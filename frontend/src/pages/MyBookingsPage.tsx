@@ -2,23 +2,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, LoaderCircle, MapPin, Ticket, XCircle } from "lucide-react";
 import toast from "react-hot-toast";
-import { isDemoMode } from "../config/appConfig";
 import { bookingService } from "../services/bookingService";
 import type { Booking } from "../types/booking";
+import { formatDateTimeDate, formatTime, localDatePart } from "../utils/dateTime";
 import { getErrorMessage } from "../utils/getErrorMessage";
+import { getPosterImageUrl } from "../utils/getPosterImageUrl";
 
 type BookingTab = "upcoming" | "previous";
 
 function localToday(): string {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function formatDate(date: string): string {
-  const parsed = new Date(`${date}T00:00:00`);
-  return Number.isNaN(parsed.getTime())
-    ? date
-    : parsed.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }
 
 export default function MyBookingsPage() {
@@ -57,20 +51,20 @@ export default function MyBookingsPage() {
   }, []);
 
   const filteredBookings = useMemo(() => bookings.filter((booking) => {
-    const upcoming = booking.status === "CONFIRMED" && booking.show.date >= localToday();
+    const upcoming = booking.status === "CONFIRMED" && localDatePart(booking.showTime) >= localToday();
     return activeTab === "upcoming" ? upcoming : !upcoming;
   }), [activeTab, bookings]);
 
   const cancelBooking = async (booking: Booking) => {
-    if (!isDemoMode || booking.status !== "CONFIRMED") {
+    if (booking.status !== "CONFIRMED") {
       return;
     }
-    if (!window.confirm(`Cancel demo booking ${booking.bookingId}?`)) {
+    if (!window.confirm(`Cancel booking ${booking.id}?`)) {
       return;
     }
     try {
       await bookingService.cancel(booking.id);
-      toast.success("Demo booking cancelled.");
+      toast.success("Booking cancelled.");
       await loadBookings();
     } catch (cancelError) {
       toast.error(getErrorMessage(cancelError, "The booking could not be cancelled."));
@@ -87,12 +81,6 @@ export default function MyBookingsPage() {
         </div>
         <Link to="/movies" className="rounded-lg bg-primary px-5 py-3 font-semibold hover:bg-red-700">Book a movie</Link>
       </div>
-
-      {isDemoMode && (
-        <p className="mb-6 rounded-lg border border-amber-700/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
-          Demo bookings are stored in this browser only and are not valid for cinema entry.
-        </p>
-      )}
 
       <div className="mb-6 flex gap-2 border-b border-gray-800">
         {(["upcoming", "previous"] as const).map((tab) => (
@@ -128,29 +116,32 @@ export default function MyBookingsPage() {
         <div className="space-y-4">
           {filteredBookings.map((booking) => (
             <article key={booking.id} className="overflow-hidden rounded-xl border border-gray-800 bg-card">
-              {booking.isDemo && <div className="bg-amber-400 px-4 py-1 text-center text-xs font-bold tracking-wider text-gray-950">DEMO BOOKING</div>}
               <div className="grid gap-5 p-4 sm:grid-cols-[90px_1fr_auto] sm:items-center sm:p-5">
-                <img src={booking.movie.posterUrl} alt={`${booking.movie.title} poster`} className="h-32 w-24 rounded-lg object-cover" />
+                {booking.context?.movie.posterUrl ? (
+                  <img src={getPosterImageUrl(booking.context.movie.posterUrl)} alt={`${booking.movieTitle} poster`} className="h-32 w-24 rounded-lg object-cover" />
+                ) : (
+                  <div className="flex h-32 w-24 items-center justify-center rounded-lg bg-background text-primary"><Ticket size={28} /></div>
+                )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <h2 className="text-xl font-bold">{booking.movie.title}</h2>
-                      <p className="mt-1 text-sm text-secondary">Booking ID: {booking.bookingId}</p>
+                      <h2 className="text-xl font-bold">{booking.movieTitle}</h2>
+                      <p className="mt-1 text-sm text-secondary">Booking ID: {booking.id}</p>
                     </div>
                     <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
                       booking.status === "CONFIRMED" ? "bg-green-950 text-green-300" : "bg-gray-800 text-secondary"
                     }`}>{booking.status}</span>
                   </div>
                   <div className="mt-4 grid gap-2 text-sm text-secondary sm:grid-cols-2">
-                    <p className="flex items-center gap-2"><MapPin size={15} />{booking.theatre.name} · {booking.theatre.location}</p>
-                    <p className="flex items-center gap-2"><CalendarDays size={15} />{formatDate(booking.show.date)} · {booking.show.time}</p>
-                    <p>Seats: <strong className="text-white">{booking.seats.join(", ")}</strong></p>
+                    <p className="flex items-center gap-2"><MapPin size={15} />{booking.theatreName} · {booking.screenName}</p>
+                    <p className="flex items-center gap-2"><CalendarDays size={15} />{formatDateTimeDate(booking.showTime)} · {formatTime(booking.showTime)}</p>
+                    <p>Seats: <strong className="text-white">{booking.seatNumbers.join(", ")}</strong></p>
                     <p>Amount: <strong className="text-white">₹{booking.totalAmount.toFixed(2)}</strong></p>
                   </div>
                 </div>
-                {isDemoMode && booking.status === "CONFIRMED" && (
+                {booking.status === "CONFIRMED" && (
                   <button type="button" onClick={() => void cancelBooking(booking)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-700 px-4 py-2 text-sm text-secondary hover:border-red-700 hover:text-red-300">
-                    <XCircle size={16} /> Cancel demo
+                    <XCircle size={16} /> Cancel booking
                   </button>
                 )}
               </div>

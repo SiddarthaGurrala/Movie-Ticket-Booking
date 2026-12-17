@@ -4,7 +4,10 @@ const links = [
   { label: "Overview", to: "/admin/dashboard" },
   { label: "Movies", to: "/admin/movies" },
   { label: "Theatres", to: "/admin/theatres" },
+  { label: "Screens", to: "/admin/screens" },
+  { label: "Seats", to: "/admin/seats" },
   { label: "Shows", to: "/admin/shows" },
+  { label: "Bookings", to: "/admin/bookings" },
 ];
 
 export default function AdminNavigation() {

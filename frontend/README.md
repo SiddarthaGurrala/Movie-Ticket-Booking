@@ -10,37 +10,17 @@ npm install
 npm run dev
 ```
 
-`.env.local` is ignored by Git. The example enables browser-local demo mode and contains no credentials. Demo bookings, admin catalogue changes, and seat reservations are stored in local storage and do not contact a payment provider or reserve real cinema seats.
+`.env.local` is ignored by Git and contains no credentials. Set `VITE_API_BASE_URL` to the backend API base URL; the example uses `http://localhost:8080/api`. The frontend calls the backend directly, sends JWTs in `Authorization: Bearer ...` headers for protected requests, and surfaces API errors instead of falling back to local mock data.
 
-To connect the Java backend, set `VITE_DEMO_MODE=false` and point `VITE_API_BASE_URL` to its API base URL. API failures are surfaced in the UI; the frontend does not fall back to demo data. Authentication expects `/auth/login` to return `{ "token": "...", "user": { "id": 1, "name": "...", "email": "...", "role": "USER" } }`. The existing register request uses `/auth/register`.
+## Movie poster images
 
-## Provisional API contract
+The admin movie form accepts an external image URL or a JPG, JPEG, PNG, or WEBP upload up to 5 MB. Uploads use the existing `POST /api/movies` and `PUT /api/movies/{id}` routes as multipart requests (`movie` JSON part and `poster` file part); JSON requests with external `posterUrl` values remain supported. Uploads and movie changes require an authenticated ADMIN account. Uploaded image paths are stored in the existing `poster_url` field and served publicly from `/uploads/movies/{generated-filename}`.
 
-The repository does not include backend source or API contract tests. These routes and direct JSON response shapes are provisional and must be aligned with the backend DTOs before live integration:
+The backend stores files in `uploads/movies` by default. Set `MOVIE_POSTER_UPLOAD_DIR` to a persistent directory or mounted volume to retain images across deployments/restarts. `CORS_ALLOWED_ORIGINS` accepts a comma-separated list of frontend origins; for another device on the network, configure the frontend API URL and include that frontend origin, and make the backend host reachable from the device. Generated poster paths are relative and do not contain a machine-specific hostname.
 
-| Method | Path | Expected response |
-| --- | --- | --- |
-| GET | `/movies` | `Movie[]` |
-| GET | `/movies/{id}` | `Movie` |
-| POST | `/movies` | created `Movie` |
-| PUT | `/movies/{id}` | updated `Movie` |
-| DELETE | `/movies/{id}` | successful empty response |
-| GET | `/theatres` | `Theatre[]` |
-| GET | `/theatres/{id}` | `Theatre` |
-| POST | `/theatres` | created `Theatre` |
-| PUT | `/theatres/{id}` | updated `Theatre` |
-| DELETE | `/theatres/{id}` | successful empty response |
-| GET | `/shows?movieId={id}&date=YYYY-MM-DD` | `Show[]` |
-| GET | `/shows` | `Show[]` |
-| GET | `/shows/{id}` | `Show`, optionally including `bookedSeats` |
-| POST | `/shows` | created `Show` |
-| PUT | `/shows/{id}` | updated `Show` |
-| DELETE | `/shows/{id}` | successful empty response |
-| POST | `/bookings` | confirmed `Booking` with server-issued `id`/`bookingId`, status, seats, and total |
-| GET | `/bookings/my` | authenticated user's `Booking[]` |
-| GET | `/bookings` | admin `Booking[]` |
+## Backend API integration
 
-Movie records use `id`, `title`, `description`, `genre`, `duration`, `language`, `rating`, and `posterUrl`; theatre records use `id`, `name`, and `location`; shows use `id`, `movieId`, `theatreId`, `date`, `time`, and `price`. The frontend sends booking requests as `{ "showId": "...", "seats": ["A1"] }`. Cancellation is available only in demo mode until the backend exposes and authorizes a cancellation contract. JWTs are sent in the `Authorization: Bearer ...` header; HTTP 401 responses clear the local session.
+The backend is the source of truth for request and response contracts. Movie listing and details use `/api/movies`; admin movie create and update accept JSON when an external poster URL is used or multipart form data when a local poster is uploaded. Uploaded image paths are returned in `posterUrl` and served from `/uploads/movies/{generated-filename}`.
 
 ## Checks
 

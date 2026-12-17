@@ -120,6 +120,10 @@ export default function HomePage() {
           <div className="flex items-center justify-center gap-3 py-16 text-secondary"><LoaderCircle className="animate-spin" /> Loading movies...</div>
         ) : error ? (
           <p role="alert" className="rounded-xl border border-red-900 bg-card p-6 text-center text-secondary">{error}</p>
+        ) : movies.length === 0 ? (
+          <p className="rounded-xl border border-gray-800 bg-card p-8 text-center text-secondary">
+            No movies are currently showing. Please check back soon.
+          </p>
         ) : (
           <MovieList movies={movies} />
         )}

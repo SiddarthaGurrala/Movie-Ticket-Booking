@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import toast from "react-hot-toast";
 import type { User, LoginRequest } from "../types/auth";
 import { authService } from "../services/authService";
 import { AuthContext } from "./AuthContextValue";
+import { getErrorMessage } from "../utils/getErrorMessage";
 
 export function AuthProvider({
   children,
@@ -13,23 +15,46 @@ export function AuthProvider({
     localStorage.getItem("token")
   );
 
-  const [user, setUser] = useState<User | null>(() => {
-    try {
-      const storedUser = localStorage.getItem("user");
-      return storedUser ? JSON.parse(storedUser) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState<User | null>(null);
+  const [isReady, setIsReady] = useState(() => !localStorage.getItem("token"));
 
-  const login = async (data: LoginRequest) => {
+  useEffect(() => {
+    if (!token) {
+      return;
+    }
+
+    let active = true;
+    authService.getCurrentUser()
+      .then((currentUser) => {
+        if (active) {
+          localStorage.setItem("user", JSON.stringify(currentUser));
+          setUser(currentUser);
+        }
+      })
+      .catch((profileError: unknown) => {
+        if (active) {
+          setUser(null);
+          toast.error(getErrorMessage(profileError, "Your session could not be verified. Please sign in again."));
+        }
+      })
+      .finally(() => {
+        if (active) setIsReady(true);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token]);
+
+  const login = async (data: LoginRequest): Promise<User> => {
     const response = await authService.login(data);
 
     localStorage.setItem("token", response.token);
     localStorage.setItem("user", JSON.stringify(response.user));
-
     setToken(response.token);
     setUser(response.user);
+    setIsReady(true);
+    return response.user;
   };
 
   const logout = useCallback(() => {
@@ -38,6 +63,7 @@ export function AuthProvider({
 
     setToken(null);
     setUser(null);
+    setIsReady(true);
   }, []);
 
   useEffect(() => {
@@ -53,7 +79,8 @@ export function AuthProvider({
       value={{
         user,
         token,
-        isAuthenticated: Boolean(token && user),
+        isAuthenticated: Boolean(token && user && isReady),
+        isReady,
         login,
         logout,
       }}

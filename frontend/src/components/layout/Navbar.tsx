@@ -20,7 +20,7 @@ export default function Navbar() {
   const links = [
     { name: "Home", path: "/" },
     { name: "Movies", path: "/movies" },
-    ...(isAuthenticated
+    ...(isAuthenticated && user?.role === "CUSTOMER"
       ? [{ name: "My Bookings", path: "/my-bookings" }]
       : []),
     ...(isAuthenticated && user?.role === "ADMIN"

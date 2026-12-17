@@ -3,6 +3,7 @@ import type {
   LoginRequest,
   RegisterRequest,
   AuthResponse,
+  User,
 } from "../types/auth";
 
 export const authService = {
@@ -16,11 +17,16 @@ export const authService = {
   },
 
   register: async (data: RegisterRequest) => {
-    const response = await axiosInstance.post(
+    const response = await axiosInstance.post<User>(
       "/auth/register",
       data
     );
 
+    return response.data;
+  },
+
+  getCurrentUser: async () => {
+    const response = await axiosInstance.get<User>("/users/me");
     return response.data;
   },
 };

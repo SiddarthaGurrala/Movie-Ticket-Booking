@@ -2,7 +2,8 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  role: "USER" | "ADMIN";
+  role: "CUSTOMER" | "ADMIN";
+  createdAt: string;
 }
 
 export interface LoginRequest {
@@ -18,5 +19,6 @@ export interface RegisterRequest {
 
 export interface AuthResponse {
   token: string;
+  tokenType: "Bearer";
   user: User;
 }

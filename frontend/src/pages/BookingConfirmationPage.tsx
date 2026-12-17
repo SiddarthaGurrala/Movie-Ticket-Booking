@@ -1,21 +1,11 @@
 import { Link, useLocation } from "react-router-dom";
 import { CheckCircle2, Home, Printer, Ticket, TriangleAlert } from "lucide-react";
 import type { Booking } from "../types/booking";
+import { formatDateTimeDate, formatTime } from "../utils/dateTime";
+import { getPosterImageUrl } from "../utils/getPosterImageUrl";
 
 interface ConfirmationState {
   booking?: Booking;
-}
-
-function formatDate(date: string): string {
-  const parsed = new Date(`${date}T00:00:00`);
-  return Number.isNaN(parsed.getTime())
-    ? date
-    : parsed.toLocaleDateString("en-IN", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
 }
 
 export default function BookingConfirmationPage() {
@@ -42,38 +32,31 @@ export default function BookingConfirmationPage() {
     <main className="mx-auto max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
       <div className="mb-7 text-center print:hidden">
         <CheckCircle2 className="mx-auto text-green-500" size={48} />
-        <h1 className="mt-4 text-3xl font-bold">Booking {booking.isDemo ? "created" : "confirmed"}</h1>
+        <h1 className="mt-4 text-3xl font-bold">Booking confirmed</h1>
         <p className="mt-2 text-secondary">
-          {booking.isDemo
-            ? "This is a simulated demo booking. No payment or seat reservation was made."
-            : "Your booking was confirmed by the booking service."}
+          Your booking was confirmed by the booking service.
         </p>
       </div>
 
       <article className="overflow-hidden rounded-2xl border border-gray-700 bg-card shadow-2xl">
-        {booking.isDemo && (
-          <div className="bg-amber-400 px-5 py-2 text-center text-xs font-extrabold tracking-[0.16em] text-gray-950">
-            DEMO BOOKING · NOT A REAL TICKET
-          </div>
-        )}
         <div className="grid sm:grid-cols-[200px_1fr]">
           <img
-            src={booking.movie.posterUrl}
-            alt={`${booking.movie.title} poster`}
+            src={getPosterImageUrl(booking.context?.movie.posterUrl) ?? ""}
+            alt={`${booking.movieTitle} poster`}
             className="h-64 w-full object-cover sm:h-full sm:min-h-[420px]"
           />
           <div className="p-5 sm:p-8">
             <div className="flex items-center gap-2 text-primary"><Ticket size={21} /><span className="text-sm font-bold uppercase tracking-widest">CineBook digital ticket</span></div>
-            <h2 className="mt-5 text-3xl font-bold">{booking.movie.title}</h2>
-            <p className="mt-2 text-secondary">{booking.movie.language} · {booking.movie.duration} min</p>
+            <h2 className="mt-5 text-3xl font-bold">{booking.movieTitle}</h2>
+            {booking.context && <p className="mt-2 text-secondary">{booking.context.movie.language} · {booking.context.movie.durationMinutes} min</p>}
 
             <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-5 text-sm">
-              <TicketDetail label="Theatre" value={booking.theatre.name} />
-              <TicketDetail label="Location" value={booking.theatre.location} />
-              <TicketDetail label="Date" value={formatDate(booking.show.date)} />
-              <TicketDetail label="Showtime" value={booking.show.time} />
-              <TicketDetail label="Seats" value={booking.seats.join(", ")} />
-              <TicketDetail label="Booking ID" value={booking.bookingId} />
+              <TicketDetail label="Theatre" value={booking.theatreName} />
+              <TicketDetail label="Screen" value={booking.screenName} />
+              <TicketDetail label="Date" value={formatDateTimeDate(booking.showTime)} />
+              <TicketDetail label="Showtime" value={formatTime(booking.showTime)} />
+              <TicketDetail label="Seats" value={booking.seatNumbers.join(", ")} />
+              <TicketDetail label="Booking ID" value={String(booking.id)} />
             </div>
             <div className="mt-7 flex items-center justify-between border-t border-dashed border-gray-600 pt-5">
               <span className="text-secondary">Total amount</span>

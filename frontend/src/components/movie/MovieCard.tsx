@@ -1,6 +1,7 @@
-import { Star, Clock, Ticket } from "lucide-react";
+import { Clock, Ticket } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Movie } from "../../types/movie";
+import { getPosterImageUrl } from "../../utils/getPosterImageUrl";
 
 interface MovieCardProps {
   movie: Movie;
@@ -14,20 +15,12 @@ export default function MovieCard({ movie }: MovieCardProps) {
 
       <div className="relative overflow-hidden">
         <img
-          src={movie.posterUrl}
+          src={getPosterImageUrl(movie.posterUrl) ?? ""}
           alt={movie.title}
           className="w-full h-80 object-cover
           group-hover:scale-105 transition duration-500"
         />
 
-        <div className="absolute top-3 right-3
-          bg-black/80 px-3 py-1 rounded-full
-          flex items-center gap-1">
-
-          <Star size={15} className="text-yellow-400 fill-yellow-400" />
-          <span>{movie.rating}</span>
-
-        </div>
       </div>
 
       <div className="p-4">
@@ -43,7 +36,7 @@ export default function MovieCard({ movie }: MovieCardProps) {
         <div className="flex items-center gap-2
           text-secondary text-sm mt-3">
           <Clock size={16} />
-          {movie.duration} mins
+          {movie.durationMinutes} mins
         </div>
 
         <Link

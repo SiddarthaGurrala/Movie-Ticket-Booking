@@ -10,6 +10,7 @@ import { authService } from "../services/authService";
 
 import Input from "../components/common/Input";
 import Button from "../components/common/Button";
+import { getErrorMessage } from "../utils/getErrorMessage";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -32,8 +33,8 @@ export default function RegisterPage() {
 
       toast.success("Registration successful!");
       navigate("/login");
-    } catch {
-      toast.error("Registration failed. Please try again.");
+    } catch (registrationError) {
+      toast.error(getErrorMessage(registrationError, "Registration failed. Please try again."));
     }
   };
 

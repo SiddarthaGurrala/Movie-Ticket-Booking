@@ -16,6 +16,9 @@ const AdminDashboard = lazy(() => import("../pages/admin/AdminDashboard"));
 const ManageMovies = lazy(() => import("../pages/admin/ManageMovies"));
 const ManageTheatres = lazy(() => import("../pages/admin/ManageTheatres"));
 const ManageShows = lazy(() => import("../pages/admin/ManageShows"));
+const ManageScreens = lazy(() => import("../pages/admin/ManageScreens"));
+const ManageSeats = lazy(() => import("../pages/admin/ManageSeats"));
+const ManageBookings = lazy(() => import("../pages/admin/ManageBookings"));
 
 export default function AppRoutes() {
   return (
@@ -47,7 +50,10 @@ export default function AppRoutes() {
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
         <Route path="/admin/movies" element={<ManageMovies />} />
         <Route path="/admin/theatres" element={<ManageTheatres />} />
+        <Route path="/admin/screens" element={<ManageScreens />} />
+        <Route path="/admin/seats" element={<ManageSeats />} />
         <Route path="/admin/shows" element={<ManageShows />} />
+        <Route path="/admin/bookings" element={<ManageBookings />} />
       </Route>
 
       <Route
