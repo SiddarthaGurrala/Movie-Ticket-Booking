@@ -9,18 +9,24 @@ import com.moviebooking.enums.Role;
 import com.moviebooking.exception.DuplicateResourceException;
 import com.moviebooking.repository.UserRepository;
 import com.moviebooking.security.JwtService;
+
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -35,35 +41,53 @@ public class AuthService {
     @Transactional
     public UserResponse register(RegisterRequest request) {
 
+        log.trace("Entering register method");
+        log.info("User registration requested");
+
         String email = request.getEmail()
                 .trim()
                 .toLowerCase(Locale.ROOT);
 
+        log.debug("Checking email availability");
+
         if (userRepository.existsByEmail(email)) {
+
+            log.warn("Registration rejected: Email already registered");
+
             throw new DuplicateResourceException(
-                "Email already registered"
+                    "Email already registered"
             );
         }
 
         if (request.getPassword()
                 .getBytes(StandardCharsets.UTF_8).length > 72) {
+
+            log.warn("Registration rejected: Password exceeds BCrypt limit");
+
             throw new IllegalArgumentException(
-                "Password exceeds BCrypt limit"
+                    "Password exceeds BCrypt limit"
             );
         }
+
+        log.debug("Preparing new customer account");
 
         User user = User.builder()
                 .name(request.getName().trim())
                 .email(email)
                 .password(
-                    passwordEncoder.encode(
-                        request.getPassword()
-                    )
+                        passwordEncoder.encode(
+                                request.getPassword()
+                        )
                 )
                 .role(Role.CUSTOMER)
                 .build();
 
         User savedUser = userRepository.save(user);
+
+        log.info("User registration record saved. User ID: {}",
+                savedUser.getId());
+
+        log.trace("Exiting register method");
 
         return mapToUserResponse(savedUser);
     }
@@ -73,30 +97,56 @@ public class AuthService {
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
 
+        log.trace("Entering login method");
+        log.info("User login requested");
+
         String email = request.getEmail()
                 .trim()
                 .toLowerCase(Locale.ROOT);
 
-        Authentication authentication =
-                authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                        email,
-                        request.getPassword()
-                    )
-                );
+        Authentication authentication;
+
+        try {
+
+            log.debug("Authenticating user credentials");
+
+            authentication =
+                    authenticationManager.authenticate(
+                            new UsernamePasswordAuthenticationToken(
+                                    email,
+                                    request.getPassword()
+                            )
+                    );
+
+        } catch (AuthenticationException exception) {
+
+            log.warn("Login authentication failed");
+
+            throw exception;
+        }
 
         UserDetails userDetails =
                 (UserDetails) authentication.getPrincipal();
 
         User user = userRepository
                 .findByEmail(userDetails.getUsername())
-                .orElseThrow(() ->
-                    new UsernameNotFoundException(
-                        "User not found"
-                    )
-                );
+                .orElseThrow(() -> {
+
+                    log.error("Authenticated user record not found");
+
+                    return new UsernameNotFoundException(
+                            "User not found"
+                    );
+                });
+
+        log.debug("Generating JWT token");
 
         String token = jwtService.generateToken(userDetails);
+
+        log.info("User login successful. User ID: {}",
+                user.getId());
+
+        log.trace("Exiting login method");
 
         return AuthResponse.builder()
                 .token(token)
@@ -108,6 +158,9 @@ public class AuthService {
     // Entity to DTO mapping
 
     private UserResponse mapToUserResponse(User user) {
+
+        log.trace("Mapping user entity to response DTO");
+
         return UserResponse.builder()
                 .id(user.getId())
                 .name(user.getName())

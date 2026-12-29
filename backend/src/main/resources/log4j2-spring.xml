@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Configuration>
+
+    <Properties>
+        <Property name="LOG_DIR">${env:LOG_DIR:-logs}</Property>
+        <Property name="LOG_PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %c{1} - %msg%n</Property>
+    </Properties>
+
+    <Appenders>
+
+        <!-- Console Logging -->
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="${LOG_PATTERN}"/>
+        </Console>
+
+        <!-- Single Application Log File -->
+        <RollingFile name="ApplicationFile"
+                     fileName="${LOG_DIR}/cinebook.log"
+                     filePattern="${LOG_DIR}/cinebook-%d{yyyy-MM-dd}-%i.log.gz">
+
+            <PatternLayout pattern="${LOG_PATTERN}"/>
+
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1"/>
+                <SizeBasedTriggeringPolicy size="10MB"/>
+            </Policies>
+
+            <DefaultRolloverStrategy max="7">
+                <Delete basePath="${LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="cinebook-*.log.gz">
+                        <IfLastModified age="7d"/>
+                    </IfFileName>
+                </Delete>
+            </DefaultRolloverStrategy>
+
+        </RollingFile>
+
+    </Appenders>
+
+    <Loggers>
+
+        <Logger name="com.moviebooking"
+                level="${env:APP_LOG_LEVEL:-INFO}"
+                additivity="false">
+
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="ApplicationFile"/>
+
+        </Logger>
+
+        <Root level="INFO">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="ApplicationFile"/>
+        </Root>
+
+    </Loggers>
+
+</Configuration>

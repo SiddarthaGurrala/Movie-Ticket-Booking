@@ -1,0 +1,4 @@
+# Log4j2 generated files
+logs/
+*.log
+*.log.gz
